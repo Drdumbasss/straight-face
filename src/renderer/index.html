@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob: mediastream:; worker-src 'self' blob:; connect-src 'none'">
+  <title>Straight Face</title>
+  <link rel="stylesheet" href="../../dist/styles.css">
+</head>
+<body data-screen="title" data-mode="none">
+
+  <!-- the house: curtains, light and floor shared by every screen -->
+  <div class="house" aria-hidden="true">
+    <div class="curtain curtain-l"></div>
+    <div class="curtain curtain-r"></div>
+    <div class="beam" id="beam"></div>
+    <div class="floor"></div>
+    <div class="footwash"></div>
+    <div class="footlights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+
+  <header class="bar">
+    <div class="wordmark">Straight <em>Face</em></div>
+    <div class="bar-mid" id="bar-mid"></div>
+    <div class="bar-right">
+      <span class="stamp" id="mode-stamp" hidden></span>
+      <button class="link" id="btn-end" hidden>End session</button>
+    </div>
+  </header>
+
+  <!-- 1. TITLE -->
+  <main class="screen" id="screen-title">
+    <div class="title-block">
+      <p class="eyebrow">Three truths. One lie.</p>
+      <h1>Straight <em>Face</em></h1>
+      <p class="lede">Say four things about yourself on camera. The house reads your pulse, breathing, face and voice, guesses which line was the lie, then coaches you until it can't tell.</p>
+      <button class="cta" id="btn-enter">Step on stage</button>
+      <p class="fine">An acting coach, not a lie detector. It reads signs of effort and stress. It cannot know what is true.</p>
+    </div>
+    <div class="spike" aria-hidden="true"></div>
+  </main>
+
+  <!-- 2. CONSENT -->
+  <main class="screen" id="screen-consent">
+    <div class="sheet">
+      <p class="eyebrow">Before the camera and microphone turn on</p>
+      <h2>What this reads, and what happens to it</h2>
+      <ul class="terms">
+        <li><b>One person.</b> Only you, the person in front of the camera. Never point it at someone who has not agreed.</li>
+        <li><b>What is read.</b> Pulse, breathing, blinks, whether you are talking, and face movement, by the Presage SmartSpectra SDK. Separately, the microphone measures how your voice sounds and writes down your lines.</li>
+        <li><b>Video and sound stay here.</b> Frames and your voice are processed on this computer. This app does not save or upload video or sound. How you sound counts in the guess. The written words are only labels and do not.</li>
+        <li><b>Nothing is kept.</b> Readings and your written lines live in memory only. They are erased when you press "Forget this round", end the session or close the app.</li>
+        <li><b>What goes online.</b> The SDK signs in to Presage with the API key and downloads its models. Its usage telemetry is switched off in this app. The speech model runs on this computer; if it is not in the app's folder yet, the app downloads it once (76 MB) from huggingface.co. Your voice is never sent. No online AI service is used.</li>
+        <li><b>What it is not.</b> Not a lie detector and not a medical device. Stress is not lying. Do not use it to judge anyone.</li>
+      </ul>
+      <label class="agree"><input type="checkbox" id="chk-agree"> <span>I am the person on camera and I agree to be read and heard for this session.</span></label>
+      <div class="row">
+        <button class="cta" id="btn-live" disabled>I agree, continue</button>
+        <button class="ghost" id="btn-demo">Try demo mode instead</button>
+      </div>
+      <p class="fine" id="consent-note">The camera and microphone turn on only on the next screen, when you press its button. Demo mode uses no camera and no microphone: it plays an invented performer with simulated signals.</p>
+    </div>
+  </main>
+
+  <!-- 3. BRIEF: what to think of, and what happens next. Nothing is typed. -->
+  <main class="screen" id="screen-lines">
+    <div class="sheet brief">
+      <div class="brief-think">
+        <p class="eyebrow" id="lines-eyebrow">Backstage</p>
+        <h2 id="lines-head">Think of four things about you. Make one a lie.</h2>
+        <p class="lede small" id="lines-lede"></p>
+        <ol class="lines" id="lines"></ol>
+      </div>
+      <aside class="callsheet" aria-label="What happens next">
+        <p class="script-no">Running order · about 2 minutes</p>
+        <ol class="running">
+          <li><b>Warm-up</b><span class="cue-say" id="run-1"></span></li>
+          <li><b>Four lines</b><span class="cue-say" id="run-2"></span>
+            <span class="beat" aria-hidden="true"><i id="beat-ready"></i><i class="b-speak" id="beat-speak"></i><i id="beat-hold"></i></span></li>
+          <li><b>The reveal</b><span class="cue-say" id="run-3"></span></li>
+        </ol>
+      </aside>
+      <div class="brief-go">
+        <p class="fine" id="lines-note"></p>
+        <div class="row"><button class="cta" id="btn-lines">Curtain up</button></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 4. STAGE: warm-up, takes, retakes -->
+  <main class="screen" id="screen-stage">
+    <section class="rail" aria-label="Live signals">
+      <div class="inst inst-breath">
+        <div class="inst-head"><span class="inst-name">Breathing</span><span class="inst-val" id="v-breath">–</span></div>
+        <canvas id="c-breath" width="520" height="150"></canvas>
+        <div class="inst-foot" id="f-breath">waiting for signal</div>
+      </div>
+      <div class="inst inst-pulse">
+        <div class="inst-head"><span class="inst-name">Pulse</span><span class="inst-val" id="v-pulse">–</span></div>
+        <canvas id="c-pulse" width="520" height="110"></canvas>
+        <div class="inst-foot" id="f-pulse">waiting for signal</div>
+      </div>
+      <div class="inst inst-face">
+        <div class="inst-head"><span class="inst-name">Face</span><span class="inst-val" id="v-face">–</span></div>
+        <canvas id="c-face" width="520" height="96"></canvas>
+        <div class="inst-foot"><span class="key key-blink">blink</span><span class="key key-talk">talking</span><span class="key key-head">head movement</span></div>
+      </div>
+      <div class="inst inst-voice">
+        <div class="inst-head"><span class="inst-name">Voice</span></div>
+        <div class="level" aria-hidden="true"><i id="voice-level"></i></div>
+        <div class="inst-foot">microphone level, live</div>
+      </div>
+      <p class="source-line" id="source-line"></p>
+      <p class="source-line fill-line">Footlights up · screen light</p>
+    </section>
+
+    <section class="spot">
+      <div class="spot-frame"><div class="halo" id="halo"></div>
+      <div class="portrait" id="portrait">
+        <video id="preview" autoplay muted playsinline></video>
+        <!-- where to sit: head in the outline, shoulders on the line. Shown in warm-up, and later only for a framing problem. -->
+        <svg class="guide" viewBox="0 0 300 400" aria-hidden="true">
+          <ellipse class="g-under" cx="150" cy="146" rx="50" ry="66"/>
+          <path class="g-under" d="M22 400 C22 318 84 270 150 270 C216 270 278 318 278 400"/>
+          <ellipse class="g-head" cx="150" cy="146" rx="50" ry="66"/>
+          <path class="g-chest" d="M22 400 C22 318 84 270 150 270 C216 270 278 318 278 400"/>
+          <text class="g-word g-word-head" x="150" y="70" text-anchor="middle">HEAD</text>
+          <text class="g-word g-word-chest" x="150" y="302" text-anchor="middle">SHOULDERS</text>
+        </svg>
+        <svg class="mannequin" id="mannequin" viewBox="0 0 300 380" aria-hidden="true">
+          <path class="m-body" d="M20 380 C20 290 80 262 150 262 C220 262 280 290 280 380 Z"/>
+          <rect class="m-neck" x="128" y="212" width="44" height="64" rx="18"/>
+          <ellipse class="m-head" cx="150" cy="140" rx="74" ry="92"/>
+          <g id="m-face">
+            <ellipse class="m-eye" id="m-eye-l" cx="122" cy="128" rx="9" ry="6"/>
+            <ellipse class="m-eye" id="m-eye-r" cx="178" cy="128" rx="9" ry="6"/>
+            <path class="m-brow" id="m-brows" d="M108 110 Q122 103 136 110 M164 110 Q178 103 192 110"/>
+            <ellipse class="m-mouth" id="m-mouth" cx="150" cy="184" rx="18" ry="3"/>
+          </g>
+        </svg>
+        <div class="demo-stamp" id="demo-stamp">Demo<small>simulated signals</small></div>
+      </div></div>
+      <p class="hint" id="hint">&nbsp;</p>
+      <label class="cam-pick" id="cam-pick" hidden>Camera <select id="sel-cam"></select></label>
+    </section>
+
+    <section class="card-col">
+      <article class="script" id="script">
+        <p class="script-no" id="script-no">Warm-up</p>
+        <p class="script-text" id="script-text">Sit still and breathe normally.</p>
+        <p class="phase" id="phase">Warming up</p>
+        <div class="timer"><i id="timer-fill"></i></div>
+        <p class="script-note" id="script-note"></p>
+      </article>
+      <ol class="marks" id="marks" aria-label="Progress"></ol>
+    </section>
+  </main>
+
+  <!-- 5. REVEAL -->
+  <main class="screen" id="screen-reveal">
+    <p class="eyebrow" id="reveal-eyebrow">The house is deciding</p>
+    <h2 class="reveal-head" id="reveal-head">Which one stood apart?</h2>
+    <div class="lineup" id="lineup"></div>
+    <p class="reveal-sub" id="reveal-sub">&nbsp;</p>
+    <div class="row" id="reveal-actions" hidden></div>
+  </main>
+
+  <!-- 6. NOTES: tells, one fix, score. Also used for the retake result. -->
+  <main class="screen" id="screen-notes">
+    <div class="notes-grid">
+      <aside class="scorebox">
+        <p class="eyebrow" id="notes-eyebrow">Director's notes</p>
+        <h2 id="notes-title">Line 3</h2>
+        <p class="heard" id="notes-heard" hidden></p>
+        <div class="score">
+          <span class="score-num" id="score-num">0</span>
+          <span class="score-label">believability<br><small>100 = blends in with your truths</small></span>
+        </div>
+        <p class="score-delta" id="score-delta"></p>
+        <p class="verdict" id="notes-verdict"></p>
+        <details class="howto">
+          <summary>How to read this</summary>
+          <div id="howto-body"></div>
+        </details>
+      </aside>
+      <section class="tells" id="tells"></section>
+      <section class="fix" id="fix">
+        <p class="eyebrow">One fix for the next take</p>
+        <p class="fix-text" id="fix-text"></p>
+        <p class="fix-why" id="fix-why"></p>
+        <div class="row">
+          <button class="cta" id="btn-retake">Retake the line</button>
+          <button class="ghost" id="btn-new">New round</button>
+          <button class="link" id="btn-forget">Forget this round</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="alert" hidden></div>
+  <script src="../../dist/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+*.log
+*.zip
+shots/
+test-assets/
+.claude/
+
+# Speech model: the one the game uses is committed, so a fresh clone can write down
+# the spoken lines with no download. Any other model, and unfinished downloads, stay out of git.
+models/*
+!models/NOTICE.md
+!models/LICENSE-APACHE-2.0.txt
+!models/onnx-community/
+models/onnx-community/*
+!models/onnx-community/whisper-base.en/
+models/**/*.tmp.*
+
+# Working notes, not part of the project
+TODO-FOR-YOU.md
+SUBMISSION.md
+VIDEO-SCRIPT.md

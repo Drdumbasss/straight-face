@@ -1,0 +1,29 @@
+{
+  "name": "straight-face",
+  "version": "1.0.0",
+  "description": "Straight Face: three truths, one lie, and an acting coach that reads your live pulse, breathing and face with the Presage SmartSpectra SDK.",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/start.mjs",
+    "test": "node --test \"test/*.test.js\"",
+    "accuracy": "node scripts/accuracy.mjs 400",
+    "verify-sdk": "node scripts/verify-sdk.mjs",
+    "voice-model": "node scripts/get-model.mjs",
+    "make-zip": "node scripts/make-zip.mjs"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "@smartspectra/node-sdk": "^3.5.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/martian-mono": "^5.3.1",
+    "electron": "^45.8.2",
+    "esbuild": "^0.28.2"
+  },
+  "private": true
+}

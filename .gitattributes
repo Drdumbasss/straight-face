@@ -1,0 +1,8 @@
+# Text files keep LF line endings on every computer, so a clone is exactly what was tested.
+* text=auto eol=lf
+*.png binary
+
+# The speech model must arrive byte for byte: no line-ending conversion, no text diff, no delta search.
+# Never add "filter=lfs" here. With Git LFS, a plain clone or GitHub's "Download ZIP" gets
+# 133-byte pointer files instead of the model, and the app cannot repair that by itself.
+models/onnx-community/** binary -delta
