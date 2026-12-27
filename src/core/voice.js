@@ -1,6 +1,6 @@
 // src/core/voice.js — pure helpers for the microphone sound of one line (no DOM, no Electron).
 // Two separate jobs:
-//  - HOW it sounded: voiceFeatures() gives pitch, pitch movement and loudness. These feed the guess and the coaching.
+//  - HOW it sounded: voiceFeatures() gives pitch, pitch movement and loudness. These feed the guess and the notes.
 //  - WHAT was said: trimming and clean-up around the speech-to-text step. The transcript is only a label.
 // The voice numbers come from this file, not from the Presage SDK.
 import { stats } from './features.js';

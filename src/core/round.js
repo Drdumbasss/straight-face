@@ -4,7 +4,7 @@
 
 import { extractFeatures, breathScale } from './features.js';
 import { guessLie, scoreLie, believability } from './analyze.js';
-import { describeTells, pickFix } from './tells.js';
+import { describeTells } from './tells.js';
 
 /**
  * Why these lengths: the SDK's pulse number is a 12-second average and the breathing line
@@ -20,22 +20,16 @@ export const PLAN = {
 };
 
 export class Recorder {
-  constructor() { this.events = []; this.windows = []; this.retakes = []; }
+  constructor() { this.events = []; this.windows = []; }
   add(ev) { this.events.push(ev); }
   /** Mark a statement window. `cue` is source-clock ms at the "speak" cue. */
   mark(index, cue, plan = PLAN) {
     this.windows[index] = { cue, speakEnd: cue + plan.speakMs, end: cue + plan.speakMs + plan.afterMs };
   }
-  markRetake(cue, plan = PLAN) {
-    this.retakes.push({ cue, speakEnd: cue + plan.speakMs, end: cue + plan.speakMs + plan.afterMs });
-  }
   /** Feature sets for the four statements. */
   features() {
     const ctx = { breathScale: breathScale(this.events) };
     return this.windows.map((w) => extractFeatures(this.events, w, ctx));
-  }
-  retakeFeatures(i = this.retakes.length - 1) {
-    return extractFeatures(this.events, this.retakes[i], { breathScale: breathScale(this.events) });
   }
   /** Drop raw events older than `beforeT` that are not inside a kept window (keeps memory flat). */
   get durationMs() { return this.events.length ? this.events.at(-1).t - this.events[0].t : 0; }
@@ -62,29 +56,9 @@ export function analyzeRound(recorder, extra = [], badShare = []) {
   return { features, ...g, scores: g.results.map((r) => believability(r.score)) };
 }
 
-/** After the player reveals the lie: their tells, one fix, and a believability score. */
-export function coachLie(features, lieIndex, attempt = 0) {
+/** After the player reveals the lie: what set that line apart from the truths (up to three tells) and its believability score. */
+export function lieNotes(features, lieIndex) {
   const truths = features.filter((_, i) => i !== lieIndex);
   const scored = scoreLie(features[lieIndex], truths);
-  const tells = describeTells(scored, 3);
-  return { ...scored, tells, coach: pickFix(tells, attempt) };
-}
-
-/** Compare a retake of the lie with the same truths, tell by tell. */
-export function coachRetake(features, lieIndex, retakeFeatures, previous, attempt = 1) {
-  const truths = features.filter((_, i) => i !== lieIndex);
-  const scored = scoreLie(retakeFeatures, truths);
-  const tells = describeTells(scored, 3);
-  const changes = previous.tells.map((t) => {
-    const now = scored.deviations.find((d) => d.key === t.key);
-    const zNow = now ? now.z : 0;
-    return {
-      key: t.key, name: t.name, axis: t.axis, fmt: t.fmt, unit: t.unit, baseline: t.baseline, refs: t.refs,
-      before: t.value, after: now ? now.value : null, zBefore: t.z, zAfter: zNow,
-      // no reading on this take (microphone or signal lost) is not the same as a tell that went away
-      verdict: !now ? 'lost' : Math.abs(zNow) < 1.2 ? 'gone' : Math.abs(zNow) < Math.abs(t.z) - 0.6 ? 'smaller' : Math.abs(zNow) > Math.abs(t.z) + 0.6 ? 'bigger' : 'same',
-    };
-  });
-  // a retake's next fix: the strongest tell that is still there, rotating the advice
-  return { ...scored, tells, changes, coach: pickFix(tells, attempt), delta: scored.believability - previous.believability };
+  return { ...scored, tells: describeTells(scored, 3) };
 }

@@ -1,17 +1,17 @@
 # Straight Face
 
-**Three truths. One lie. An acting coach that reads your live pulse, breathing and face, and listens to how your voice sounds.**
+**Three truths. One lie. A game that reads your live pulse, breathing and face, and listens to how your voice sounds.**
 
 Built for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09) (Best Game or Interactive Experience).
 
-You say four things about yourself on camera: three true, one a lie. Nothing is typed. The app reads you with the Presage SmartSpectra SDK while you speak. It also listens through the microphone: the pitch and loudness of your voice count in the guess, and your words are written down only as labels. Your three truths become your own baseline. The app guesses which line was the lie by finding the one where you differ from yourself. Then it shows you what stood out ("held your breath for 2.1 s", "took 1.8 s to start speaking"), gives you **one** fix, and lets you retake the line to see whether the tell shrinks and your believability score rises.
+You say four things about yourself on camera: three true, one a lie. Nothing is typed. The app reads you with the Presage SmartSpectra SDK while you speak. It also listens through the microphone: the pitch and loudness of your voice count in the guess, and your words are written down only as labels. Your three truths become your own baseline. The app guesses which line was the lie by finding the one where you differ from yourself. Then it shows you what stood out ("held your breath for 2.1 s", "took 1.8 s to start speaking") next to your own truths, and gives the lie a believability score.
 
-It is a coach for actors, poker players and anyone preparing for an interview or a talk.
+It is a game for anyone who thinks they can keep a straight face.
 
 | | |
 |---|---|
 | ![Title screen](docs/screens/1-title.png) | ![A take: breathing, pulse and face signals](docs/screens/2-take-demo.png) |
-| ![The reveal](docs/screens/3-reveal-demo.png) | ![Director's notes: tells and one fix](docs/screens/4-notes-demo.png) |
+| ![The reveal](docs/screens/3-reveal-demo.png) | ![Director's notes: what set the lie apart](docs/screens/4-notes-demo.png) |
 
 *Screenshots are from the built-in demo mode (simulated signals, stamped DEMO). The contest video shows live mode.*
 
@@ -45,7 +45,7 @@ npm start
 - `npm install` puts about 900 MB in `node_modules` and compiles nothing. Most of it is the SDK's native runtime for all platforms (about 340 MB) and the speech-to-text runtime (about 470 MB).
 - The first `npm start` prints `Downloading Electron binary...` and fetches Electron itself, one time (about 160 MB on Windows). Wait for the window.
 - The speech model (Whisper base.en, 76 MB) comes with the repository, in `models/` (the clone downloads about 48 MB because of it). Nothing more is downloaded for it and the speech part works offline. If that folder is ever missing, the first live start fetches the same files once from huggingface.co (no account): the start button then reads "Getting the voice model, 76 MB, one time…", and the app waits 3 minutes at most before it plays that session without the microphone. `npm run voice-model` fetches the model ahead of time, with no time limit.
-- **No key or no camera?** Press **Try demo mode instead** on the consent screen. Demo mode plays an invented performer with simulated signals and four pre-written lines, so you can see every screen. It uses no camera and no microphone, so it does **not** show the speech-to-text part or the warm-up guide. It is clearly stamped DEMO and is not a reading of anyone. The demo performer is easy to read on purpose and its retakes are scripted to improve, so the demo shows how the game flows, not how well it guesses. `npm test` and `npm run accuracy` need no key either.
+- **No key or no camera?** Press **Try demo mode instead** on the consent screen. Demo mode plays an invented performer with simulated signals and four pre-written lines, so you can see every screen. It uses no camera and no microphone, so it does **not** show the speech-to-text part or the warm-up guide. It is clearly stamped DEMO and is not a reading of anyone. The demo performer is easy to read on purpose, so the demo shows how the game flows, not how well it guesses. `npm test` and `npm run accuracy` need no key either.
 - **Speaking your own lines** and seeing them written down needs live mode, and live mode needs your own free Presage key. Every tester uses their own key. Never share a `.env` file.
 - Internet is required in live mode: the SDK signs in to Presage with your key. Live mode uses the Presage credits of your account.
 - To stop, press **End session** (top right) or close the window. Both turn off the SDK, the camera and the microphone, and nothing of the round is kept.
@@ -96,7 +96,7 @@ Not needed to play. They are environment variables too.
 
 | Switch | What it does |
 |---|---|
-| `SF_AUTOPLAY=1` | the demo plays by itself, from the title to the second retake, and then the app closes |
+| `SF_AUTOPLAY=1` | the demo plays by itself, from the title to the director's notes, and then the app closes |
 | `SF_SPEED=5` | the demo runs that many times faster |
 | `SF_SHOTS=folder` | saves a screenshot of each screen into that folder (in live mode these show the camera picture) |
 | `SF_SIZE=1100x720` | window size (default 1280×800, smallest 1100×720) |
@@ -126,8 +126,7 @@ Not needed to play. They are environment variables too.
 | Warm-up | 20 s, plus up to 15 s if the pulse number is not in yet | Sit still and breathe normally while the SDK locks on to breathing and pulse. |
 | Four takes | 4 × about 20 s | 3 s get ready, 12 s speak, 4 s hold the look. You say each line out loud; the app measures how your voice sounds and writes the line down. |
 | The reveal | – | The spotlight hunts along your four lines and lands on the odd one out. Each card shows what the app heard, under "The house heard". That text is only a label: it can be wrong, and it plays no part in the guess. Then you click the card that was really the lie. |
-| Director's notes | – | Up to three tells in plain numbers, your believability score, and one fix. |
-| Retake | about 20 s | Say the lie again. Each tell is marked gone, smaller, no change or bigger. |
+| Director's notes | – | Up to three tells in plain numbers, each drawn next to your three truths, and the believability score of your lie. |
 
 **Why 12 seconds per line and not 5?** Presage's guide gives the pulse rate about 12 seconds before it can be trusted, and the moment *after* a hard line (the relief breath, the burst of blinks) carries a lot of signal. So the round length is designed around what the SDK really delivers.
 
@@ -160,11 +159,11 @@ One part of the warm-up guide is **not** an SDK signal. During the warm-up the a
 | Pitch movement | how far the pitch wanders around that middle value, in semitones. A flat, careful voice scores low |
 | Loudness | average level of the voiced parts, in dB. The microphone's automatic gain is asked to stay off, or this would mean nothing |
 
-They join pulse, breathing and face as a fourth area in the guess, the notes and the retake, with modest weights (0.6 each; together about 14% of all the weight). The app makes no guess at all unless every line has at least three readings from the SDK. Once it has those, the voice can tip the result: in one of our tests a line that differs only in its voice is the one picked. The method is simple and was **tested only on synthetic sounds. It ran in one real round, but its numbers have never been checked against a real voice**. Moving closer to the microphone changes the loudness, a cough can disturb it, and a microphone with its own automatic volume can flatten it. No microphone, or `SF_VOICE=0`? Then these numbers are simply left out.
+They join pulse, breathing and face as a fourth area in the guess and the notes, with modest weights (0.6 each; together about 14% of all the weight). The app makes no guess at all unless every line has at least three readings from the SDK. Once it has those, the voice can tip the result: in one of our tests a line that differs only in its voice is the one picked. The method is simple and was **tested only on synthetic sounds. It ran in one real round, but its numbers have never been checked against a real voice**. Moving closer to the microphone changes the loudness, a cough can disturb it, and a microphone with its own automatic volume can flatten it. No microphone, or `SF_VOICE=0`? Then these numbers are simply left out.
 
 ### The spoken lines
 
-The microphone is separate from the SDK. Each line is recorded in memory, and Whisper base.en, an open-source speech model, turns it into text on your PC in a separate low-priority process. This runs after the line's measured window is over (about 2 s per line). The text is a label for the card, nothing more: **the words play no part in the guess or the coaching**, only the sound of the voice does. It can mishear, especially accents and names, and it only knows English.
+The microphone is separate from the SDK. Each line is recorded in memory, and Whisper base.en, an open-source speech model, turns it into text on your PC in a separate low-priority process. This runs after the line's measured window is over (about 2 s per line). The text is a label for the card, nothing more: **the words play no part in the guess or the notes**, only the sound of the voice does. It can mishear, especially accents and names, and it only knows English.
 
 ### One interface, two sources
 
@@ -175,7 +174,7 @@ src/signals/simulated.js     DEMO: invented performer, clearly labelled
 src/signals/normalize.js     SDK Metrics packet -> small flat events
 src/core/features.js         events of one line -> plain numbers (seconds, blinks/min ...)
 src/core/analyze.js          the guess: which line differs from your other three
-src/core/tells.js            tells and coaching fixes, in plain words
+src/core/tells.js            the tells in plain words: what stood out, and why a watcher notices it
 src/core/round.js            timings, recorder, round analysis
 src/core/sim.js              the demo performer
 src/core/voice.js            pitch, pitch movement and loudness of a line; trimming and clean-up for the transcript
@@ -198,7 +197,7 @@ The game logic in `src/core/` never knows which source it has. Only the screen c
 ## Tests and other commands
 
 ```
-npm test          48 tests: feature extraction, the guess, coaching text, SDK packet decoding, whole simulated rounds, voice measurements on synthetic sounds, transcript clean-up
+npm test          46 tests: feature extraction, the guess, the wording of the tells, SDK packet decoding, whole simulated rounds, voice measurements on synthetic sounds, transcript clean-up
 npm run accuracy  guess accuracy on 400 simulated rounds per skill level
 npm run verify-sdk            checks that the SDK loads, signs in and sees your cameras (needs the key in .env)
 npm run verify-sdk -- --file clip.avi   runs a recorded face video through the real SDK (uses a few credits)
@@ -217,11 +216,9 @@ On **simulated** performers (chance is 25%):
 | Normal (2 to 4 tells of mixed strength) | 82% | right 100% of the time (29% of rounds) |
 | Skilled (0 to 1 weak tell) | 38% | right about half the time (2% of rounds) |
 
-After one coached retake the simulated believability score rises from about 35 to about 84 on average. That rise is written into the test itself (60 simulated rounds in which the retake cuts every tell to one fifth), so it shows that the score reacts, not that the coaching works on people.
-
 The table uses the SDK-type signals only. With invented voice numbers added to the same rounds, `npm run accuracy` prints 100%, 84% and 38%. The voice shifts are made up too, so the small gain proves nothing about real voices.
 
-**These numbers describe the logic, not people.** The simulator's tells were written by us, so the guesser is being tested on data shaped like its own assumptions. Real accuracy is **unknown** and will be lower. Research on human lie-catching puts people at roughly 54% where a coin gives 50%, and finds most body cues weak or absent. With four short lines the baseline is thin. Treat the guess as a party trick and the coaching as the real product.
+**These numbers describe the logic, not people.** The simulator's tells were written by us, so the guesser is being tested on data shaped like its own assumptions. Real accuracy is **unknown** and will be lower. Research on human lie-catching puts people at roughly 54% where a coin gives 50%, and finds most body cues weak or absent. With four short lines the baseline is thin. Treat the guess as a party trick, and the notes as a look at your own numbers, not as a verdict.
 
 ### What was verified on the real SDK
 
@@ -229,7 +226,7 @@ Most of this was built before a webcam was at hand, so the real SDK was first ex
 
 - The SDK loads on Windows 10 and signs in with a real API key.
 - A recorded face video run through the SDK in Node (`useFile`) produced every signal the game uses. The update speeds in the table above come from those runs.
-- The same video was fed to Electron as a fake webcam (Chromium's `--use-file-for-fake-video-capture`). The game's **live mode** then ran complete rounds on real SDK output: warm-up, four takes, reveal, director's notes and two retakes.
+- The same video was fed to Electron as a fake webcam (Chromium's `--use-file-for-fake-video-capture`). The game's **live mode** then ran complete rounds on real SDK output: warm-up, four takes, reveal and director's notes (and the two retakes the game still had then).
 - Finding from those runs: breathing, blinks, talking and face stream steadily. The pulse reading is pickier: it stops when the face is badly framed and returns when framing is good. The app shows "pulse lost" instead of an old number, and skips pulse for any line where it was missing.
 - The transcript was first tested with synthetic speech clips (Windows text-to-speech) and a fake microphone. In one such round with the face video as the camera, all four lines got a transcript, each took 2.1 to 2.4 s to write (6-core i5-9400F), and the SDK kept processing about 30 frames a second.
 - **One real round on a real camera** (one person, one USB webcam and the webcam's own microphone, Windows 10): all four spoken lines were written down, and the SDK kept processing 27 to 30 frames a second while the speech model worked. Whether the guess was right was not recorded.
@@ -239,7 +236,8 @@ Most of this was built before a webcam was at hand, so the real SDK was first ex
 - In the four rounds of that evening where the real lie was then revealed (still with the first guess rule), the guess was right once, which is what chance gives. One of the wrong guesses was a "clear call" on a true line during which the player had moved and covered part of his face.
 - **Changed after those rounds:** the guess rule as described above (wobble counts as nothing, unsteady rounds widen every spread, new weights, a stricter "clear call"), and the rule that a badly read line is never called.
 - **Four real rounds with the changed rule** (later the same night, one player, the same webcam and dark room): the guess was right twice. The app said "leaning" twice (once right, once wrong) and "too close to call" twice (once right, once wrong), and never "clear call". In the wrong "leaning" round a true line stood much further from the others than the lie did. No line was marked as badly read in those rounds, so that rule has only run in automated tests.
-- Not verified: how often the guess is right on people, whether the coaching helps people, more than one webcam, macOS and Linux. A handful of rounds proves nothing about accuracy.
+- **Removed after those rounds:** the coaching step (one fix for the lie, then a retake of it). Every round above was played while the game still had it. Since the removal the game has been checked with the automated tests and the demo mode, not again on a camera.
+- Not verified: how often the guess is right on people, more than one webcam, macOS and Linux. A handful of rounds proves nothing about accuracy.
 
 ## Honest limits
 
@@ -261,7 +259,7 @@ Most of this was built before a webcam was at hand, so the real SDK was first ex
 |---|---|
 | Camera and microphone consent | Both are off until the player ticks "I am the person on camera and I agree to be read and heard for this session." and presses **I agree, continue**, then **Turn on camera and microphone** on the next screen. A red LIVE stamp shows while they are on. **End session**, **Forget this round** and closing the window turn them off. One developer switch, `SF_AUTOPLAY=live`, ticks the box by itself so that a recorded test video can be played through live mode; it cannot be reached from the app's screens. |
 | Who is read | One person, the player. Presage's guide says more than one face blocks the SDK's processing; the app then shows "Only one person can be on stage." We did not test this with two people. |
-| Video and sound | Video is processed on the player's computer by the SDK. During the warm-up the app also measures how bright the picture is, on the PC. The app never saves or uploads video. The microphone records each take in memory. On the PC, the app measures pitch and loudness and a speech model turns the line into text, then the sound is dropped. Sound is never saved or uploaded. Retakes are measured the same way but not written down. "Talking" is detected by the SDK from the face, not from the microphone. |
+| Video and sound | Video is processed on the player's computer by the SDK. During the warm-up the app also measures how bright the picture is, on the PC. The app never saves or uploads video. The microphone records each take in memory. On the PC, the app measures pitch and loudness and a speech model turns the line into text, then the sound is dropped. Sound is never saved or uploaded. "Talking" is detected by the SDK from the face, not from the microphone. |
 | Storage | The app saves no video, no sound, no readings and no transcripts. Readings (including the voice numbers) and transcripts are held in memory only. No database, no analytics. What does land on disk: the speech model (`models/`), the built app (`dist/`), and the standard Electron profile folder (`%APPDATA%\straight-face`: browser cache and settings, about 8 MB on our PC, none of it written by our code). Two developer tools write files, and only when asked: starting with `SF_SHOTS` set saves screenshots of the window (in live mode these show the camera picture), and `npm run verify-sdk -- --dump` saves the SDK's readings of a test video. |
 | Sharing | Nothing is shared by the app. The spoken lines and their transcripts never leave the computer. |
 | Retention and deletion | **Forget this round** or **End session** erases the readings and transcripts at once and turns the camera and microphone off. Closing the app erases everything. |
@@ -273,9 +271,9 @@ Most of this was built before a webcam was at hand, so the real SDK was first ex
 
 Presage's own document: <https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy>
 
-## Sources for the coaching
+## Sources for the tells
 
-The tells and fixes are written in our own words, guided by Joe Navarro's *What Every BODY Is Saying* (chapters 7 and 8: baseline first, comfort versus discomfort, clusters, timing after a stressor, emphasis), by research on lying as harder thinking (Vrij; Leal and Vrij 2008 on blinking; DePaulo et al. 2003; Bond and DePaulo 2006), and by the baseline-and-cluster approach taught by body-language educators such as SpideyHypnosis. Notes and links: `docs/coaching-research.md`.
+The tells are written in our own words, guided by Joe Navarro's *What Every BODY Is Saying* (chapters 7 and 8: baseline first, comfort versus discomfort, clusters, timing after a stressor, emphasis), by research on lying as harder thinking (Vrij; Leal and Vrij 2008 on blinking; DePaulo et al. 2003; Bond and DePaulo 2006), and by the baseline-and-cluster approach taught by body-language educators such as SpideyHypnosis. Notes and links: `docs/tells-research.md`.
 
 ## Credits
 

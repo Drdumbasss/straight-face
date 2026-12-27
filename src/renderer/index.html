@@ -32,9 +32,9 @@
     <div class="title-block">
       <p class="eyebrow">Three truths. One lie.</p>
       <h1>Straight <em>Face</em></h1>
-      <p class="lede">Say four things about yourself on camera. The house reads your pulse, breathing, face and voice, guesses which line was the lie, then coaches you until it can't tell.</p>
+      <p class="lede">Say four things about yourself on camera. The house reads your pulse, breathing, face and voice, guesses which line was the lie, then shows you what set it apart.</p>
       <button class="cta" id="btn-enter">Step on stage</button>
-      <p class="fine">An acting coach, not a lie detector. It reads signs of effort and stress. It cannot know what is true.</p>
+      <p class="fine">A game, not a lie detector. It reads signs of effort and stress. It cannot know what is true.</p>
     </div>
     <div class="spike" aria-hidden="true"></div>
   </main>
@@ -86,7 +86,7 @@
     </div>
   </main>
 
-  <!-- 4. STAGE: warm-up, takes, retakes -->
+  <!-- 4. STAGE: warm-up and takes -->
   <main class="screen" id="screen-stage">
     <section class="rail" aria-label="Live signals">
       <div class="inst inst-breath">
@@ -164,7 +164,7 @@
     <div class="row" id="reveal-actions" hidden></div>
   </main>
 
-  <!-- 6. NOTES: tells, one fix, score. Also used for the retake result. -->
+  <!-- 6. NOTES: what set the lie apart (tells) and its score -->
   <main class="screen" id="screen-notes">
     <div class="notes-grid">
       <aside class="scorebox">
@@ -175,7 +175,6 @@
           <span class="score-num" id="score-num">0</span>
           <span class="score-label">believability<br><small>100 = blends in with your truths</small></span>
         </div>
-        <p class="score-delta" id="score-delta"></p>
         <p class="verdict" id="notes-verdict"></p>
         <details class="howto">
           <summary>How to read this</summary>
@@ -183,13 +182,9 @@
         </details>
       </aside>
       <section class="tells" id="tells"></section>
-      <section class="fix" id="fix">
-        <p class="eyebrow">One fix for the next take</p>
-        <p class="fix-text" id="fix-text"></p>
-        <p class="fix-why" id="fix-why"></p>
+      <section class="notes-go">
         <div class="row">
-          <button class="cta" id="btn-retake">Retake the line</button>
-          <button class="ghost" id="btn-new">New round</button>
+          <button class="cta" id="btn-new">New round</button>
           <button class="link" id="btn-forget">Forget this round</button>
         </div>
       </section>

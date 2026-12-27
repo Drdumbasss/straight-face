@@ -1,5 +1,5 @@
 // scripts/accuracy.mjs — how often is the guess right on SIMULATED performers?
-import { PLAN, Recorder, analyzeRound, coachLie } from '../src/core/round.js';
+import { PLAN, Recorder, analyzeRound, lieNotes } from '../src/core/round.js';
 import { simulateRound } from '../src/core/sim.js';
 import { guessLie } from '../src/core/analyze.js';
 const N = Number(process.argv[2] || 400);
@@ -14,7 +14,7 @@ export function run(skill, n = N, seed0 = 1000) {
     if (a.confidence === 'clear') { clearN++; if (a.guess === lieIndex) clearRight++; }
     lieB += a.scores[lieIndex];
     truthB += a.scores.filter((_, j) => j !== lieIndex).reduce((s, x) => s + x, 0) / 3;
-    tells += coachLie(a.features, lieIndex).tells.length;
+    tells += lieNotes(a.features, lieIndex).tells.length;
   }
   return { skill, rounds: n, accuracy: right / n, accuracyWithVoice: rightVoice / n, clearShare: clearN / n, clearAccuracy: clearN ? clearRight / clearN : null,
     lieBelievability: lieB / n, truthBelievability: truthB / n, tellsShown: tells / n };

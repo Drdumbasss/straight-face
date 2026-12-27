@@ -1,4 +1,4 @@
-# Coaching research: 3 truths, 1 lie (acting coach)
+# Research notes: 3 truths, 1 lie (what the tells are based on)
 
 All text below is written in our own words. Nothing here is copied from the book or the papers.
 
@@ -85,129 +85,7 @@ All text below is written in our own words. Nothing here is copied from the book
 
 ---
 
-## D. Coaching fixes
-
-One or more lines per tell from table B. Each is something to try on the next take.
-
-**1. Breath hold**
-- Breathe out fully just before your first word.
-- Start the line on the out-breath, not on a held breath.
-- Take a small sip of air at each comma.
-
-**2. Shallow breathing**
-- Put a hand on your belly and make it push out as you breathe in.
-- Take two slow belly breaths before the timer starts.
-- Drop your shoulders before you speak.
-
-**3. Faster breathing**
-- Count four in and six out twice before the take.
-- Slow your speaking speed, and the breath will follow.
-- Finish one thought per breath.
-
-**4. Uneven breathing**
-- Pick a steady rhythm and keep it from the first word to the last.
-- Plan where you will breathe in the sentence.
-- Stop trying to hide the breath; just let it run.
-
-**5. Sigh after**
-- Keep breathing at the same size for three seconds after your last word.
-- Stay "in the scene" until the timer ends, not until you stop talking.
-- Let the air out slowly through the nose, not in one puff.
-
-**6. Pulse rise**
-- Do a long slow exhale before each statement, the same way every time.
-- Say the lie early in your head a few times so it stops feeling new.
-- Relax your hands and feet; tense limbs push the pulse up.
-
-**7. Blink drop**
-- Blink once on purpose at the end of each sentence.
-- Soften your eyes as if talking to a friend.
-- Look away from the lens for a moment while you think, then come back.
-
-**8. Blink burst after**
-- Keep your normal blink pace for three seconds after you finish.
-- End on a calm look, then count "one, two, three" before you relax.
-
-**9. Stare**
-- Don't try to prove honesty by holding your eyes wide.
-- Let your eyes move and blink the way they did in your truths.
-
-**10. Eyelid flutter**
-- Pause for half a second before the tricky word.
-- Slow down on the hard part of the line.
-- Practise the tricky phrase out loud until it is boring.
-
-**11. Lip press**
-- Leave your lips slightly apart whenever you are not speaking.
-- Rest your tongue behind your lower teeth to loosen the mouth.
-- Wet your lips before the take.
-
-**12. Jaw tension**
-- Keep your back teeth apart.
-- Open your mouth wide once, like a yawn, before the take.
-- Let the jaw hang loose between sentences.
-
-**13. Smile that is off**
-- Let the smile fade after your last word, not before it.
-- Think of something you truly like, so the eyes join the smile.
-- If a smile does not fit the line, drop it; no smile beats a stuck one.
-
-**14. Flat face**
-- Lift your brows once on the most important word.
-- Feel the story as you tell it: was it fun, scary, annoying?
-- Match the amount of face movement you had in your truths.
-
-**15. Flash of fear, contempt or disgust**
-- Decide what feeling fits the story and hold that one feeling.
-- Tell the lie as a story you enjoy, not a test you fear.
-- Relax your nose and upper lip before speaking.
-
-**16. Freeze**
-- Add one small nod on your key word.
-- Tilt your head a little, as you do when chatting.
-- Loosen your neck with a slow side-to-side turn before the take.
-
-**17. Extra head movement**
-- Plant your feet flat and sit tall.
-- Move your head only on the words that matter.
-- Slow down; rushed speech makes the head bob.
-
-**18. Less emphasis**
-- Choose one word to hit and give it a nod and a brow lift.
-- Say the line as if you want the listener to care.
-- Copy the energy of your most lively truth.
-
-**19. Late or mismatched head move**
-- Nod on the word, not after it.
-- If you say "no" or "never", let the head shake start with the word.
-- Do not add a nod after you finish to "sell" it.
-
-**20. Slow start**
-- Know your first three words before the timer starts.
-- Begin speaking within one second.
-- Use the same opening shape for all four statements.
-
-**21. Shorter answer**
-- Make every statement about the same length.
-- Add one small detail (a place, a colour, a name) to the lie.
-- Add the same kind of detail to your truths so nothing stands out.
-
-**22. Pauses**
-- Rehearse the lie once out loud so there are no thinking gaps.
-- If you must pause, do it at the end of a sentence, not the middle.
-- Keep the same pace you used in your truths.
-
-**23. Hard swallow** (not measured, still good craft)
-- Sip water before the round.
-- Swallow before the timer starts, not during the line.
-
-**24. Whole-round stress**
-- Take 30 seconds of slow breathing before the round.
-- Treat the round as play; the goal is a better take, not a perfect one.
-
----
-
-## E. Honesty notes
+## D. Honesty notes
 
 - **People are poor lie detectors.** Across about 200 studies the average was roughly 54% correct, where a coin flip gives 50%. Trained professionals did no better. (Bond & DePaulo 2006)
 - **Body cues are weak.** In the big review most cues showed little or no link to lying. (DePaulo 2003)
@@ -216,12 +94,12 @@ One or more lines per tell from table B. Each is something to try on the next ta
 - **People differ.** Some blink a lot, some sit still, some have a resting frown. That is why we only compare you with you.
 - **Our baseline is thin.** Four statements of about 15 seconds each is very little data. Pulse lags by 12 seconds, HRV covers the whole round, and expression scores come from a model that makes mistakes.
 - **Research and books disagree in places.** Navarro says stress raises blinking; lab studies found lying lowers it, and the "burst after" was not always repeated. So the game flags *change*, not direction.
-- **This is a delivery trainer, not a lie detector.** It scores how steady and convincing a take looks. It cannot tell what is true.
+- **This is a game, not a lie detector.** It scores how far one line stands out from your other lines. It cannot tell what is true.
 - **Never use it on other people without their clear consent,** and never to accuse anyone. Not for hiring, school, police or relationship checks.
 
 ---
 
-## F. Sources
+## E. Sources
 
 **Book (read for this file)**
 - Joe Navarro with Marvin Karlins, *What Every BODY Is Saying*, chapter 7 "The Mind's Canvas: Nonverbals of the Face" and chapter 8 "Detecting Deception: Proceed with Caution!"

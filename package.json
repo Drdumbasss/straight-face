@@ -1,7 +1,7 @@
 {
   "name": "straight-face",
   "version": "1.0.0",
-  "description": "Straight Face: three truths, one lie, and an acting coach that reads your live pulse, breathing and face with the Presage SmartSpectra SDK.",
+  "description": "Straight Face: a three-truths-one-lie game that reads your live pulse, breathing and face with the Presage SmartSpectra SDK.",
   "main": "electron/main.cjs",
   "scripts": {
     "build": "node scripts/build.mjs",

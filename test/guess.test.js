@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { guessLie, compare, believability, scoreLie, roundNoise } from '../src/core/analyze.js';
-import { describeTells, pickFix, TELLS } from '../src/core/tells.js';
+import { describeTells, TELLS } from '../src/core/tells.js';
 import { FEATURES } from '../src/core/analyze.js';
 
 const truth = (o = {}) => ({ holdSec: 0.8, breathDepth: 0.9, breathRate: 14, afterSigh: 1, pulse: 70, blinkRate: 18, blinkAfter: 20,
@@ -52,14 +52,6 @@ test('tells are written as concrete sentences with the player\'s own baseline', 
   assert.match(tells.find((t) => t.key === 'pulse').what, /rose by 9, to 79/);
 });
 
-test('one fix at a time, and a retake gets a different fix', () => {
-  const tells = describeTells(compare(truth({ holdSec: 2.9 }), [truth(), truth(), truth()]));
-  const a = pickFix(tells, 0), b = pickFix(tells, 1);
-  assert.equal(typeof a.fix, 'string');
-  assert.notEqual(a.fix, b.fix);
-  assert.equal(pickFix([], 0), null);
-});
-
 const VOICE = { voicePitch: 120, voicePitchVar: 2.4, voiceLoud: -28 };
 
 test('a line that differs only in the voice is picked, and the voice tell is described', () => {
@@ -85,12 +77,12 @@ test('without a microphone the score is exactly what it was', () => {
   assert.deepEqual(guessLie(lines.map((o) => truth({ ...o, ...none }))), guessLie(lines.map((o) => truth(o))));
 });
 
-test('every measured feature has coaching content, each tell has three fixes', () => {
+test('every measured feature has a tell text, with a sentence and a reason', () => {
   for (const f of FEATURES) {
     const def = TELLS[f.key];
     assert.ok(def, `no tell text for ${f.key}`);
     assert.ok(def.up || def.down);
-    for (const side of [def.up, def.down]) if (side) { assert.equal(side.fixes.length, 3); assert.equal(typeof side.what(1, 2), 'string'); }
+    for (const side of [def.up, def.down]) if (side) { assert.equal(typeof side.what(1, 2), 'string'); assert.ok(side.why.length > 20); assert.ok(!('fixes' in side)); }
   }
 });
 

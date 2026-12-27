@@ -2,9 +2,8 @@
 // data with known tells. They say nothing about accuracy on real people: see README "Honest limits".
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PLAN, Recorder, analyzeRound, coachLie, coachRetake, signalCoverage } from '../src/core/round.js';
-import { simulateRound, simulateRetake, createSim } from '../src/core/sim.js';
-import { scoreLie } from '../src/core/analyze.js';
+import { PLAN, Recorder, analyzeRound, lieNotes, signalCoverage } from '../src/core/round.js';
+import { simulateRound, createSim } from '../src/core/sim.js';
 import { run } from '../scripts/accuracy.mjs';
 
 test('simulated rounds are repeatable for a given seed', () => {
@@ -37,49 +36,28 @@ test('guess accuracy on simulated performers: obvious > normal > skilled, all re
   assert.ok(normal.truthBelievability - normal.lieBelievability >= 12, 'lies must score lower than truths on average');
 });
 
-test('coached retakes raise the believability score on average', () => {
-  let before = 0, after = 0, n = 0;
-  for (let seed = 1; seed <= 60; seed++) {
-    const { recorder, lieIndex, sim } = simulateRound({ seed: 3000 + seed, plan: PLAN, Recorder });
+test('the notes for the revealed lie: at most three tells, and a score that matches the round', () => {
+  let withTells = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const { recorder, lieIndex } = simulateRound({ seed: 3000 + seed, plan: PLAN, Recorder });
     const a = analyzeRound(recorder);
-    const first = coachLie(a.features, lieIndex, 0);
-    if (!first.coach) continue;
-    const relief = Object.fromEntries(['hold', 'sigh', 'pulse', 'blink', 'slowStart', 'short', 'pause', 'freeze', 'lips', 'smile'].map((k) => [k, 0.2]));
-    simulateRetake({ sim, recorder, plan: PLAN, relief });
-    const second = coachRetake(a.features, lieIndex, recorder.retakeFeatures(), first, 1);
-    before += first.believability; after += second.believability; n++;
-    assert.equal(second.changes.length, first.tells.length);
-    for (const ch of second.changes) assert.ok(['gone', 'smaller', 'same', 'bigger'].includes(ch.verdict));
+    const notes = lieNotes(a.features, lieIndex);
+    assert.ok(notes.tells.length <= 3);
+    assert.equal(notes.believability, a.scores[lieIndex]);
+    for (const t of notes.tells) { assert.equal(typeof t.what, 'string'); assert.equal(typeof t.why, 'string'); assert.equal(t.refs.length, 3); }
+    if (notes.tells.length) withTells++;
   }
-  console.log(`  believability before coaching ${(before / n).toFixed(0)}, after one coached retake ${(after / n).toFixed(0)} (simulated, n=${n})`);
-  assert.ok(after / n > before / n + 8);
+  assert.ok(withTells >= 30, `${withTells} of 40 simulated lies showed a tell`);
 });
 
-test('a voice tell can shrink on a retake, and a lost microphone is not called "gone"', () => {
+test('the voice numbers reach the round, and the notes name a voice tell', () => {
   const { recorder, lieIndex } = simulateRound({ seed: 11, plan: PLAN, Recorder, lieIndex: 2 });
   const voice = [120, 122, 145, 119].map((voicePitch) => ({ voicePitch, voicePitchVar: 2.4, voiceLoud: -28 }));
   const a = analyzeRound(recorder, voice);
   assert.equal(a.features[2].voicePitch, 145);
   // keep only the voice, so the other simulated tells cannot push it off the list
   const only = a.features.map(({ voicePitch, voicePitchVar, voiceLoud }) => ({ voicePitch, voicePitchVar, voiceLoud }));
-  const first = coachLie(only, lieIndex, 0);
-  assert.equal(first.tells[0].key, 'voicePitch');
-  const verdict = (voicePitch) => coachRetake(only, lieIndex, { voicePitch, voicePitchVar: 2.4, voiceLoud: -28 }, first, 1).changes.find((c) => c.key === 'voicePitch').verdict;
-  assert.equal(verdict(131), 'smaller');
-  assert.equal(verdict(121), 'gone');
-  assert.equal(verdict(145), 'same');
-  assert.equal(verdict(null), 'lost');
-});
-
-test('a demo retake that takes the note brings the voice back towards the truths', () => {
-  let before = 0, after = 0;
-  for (let seed = 1; seed <= 40; seed++) {
-    const { recorder, lieIndex, sim, voice } = simulateRound({ seed, skill: 'obvious', plan: PLAN, Recorder });
-    const far = (v) => scoreLie(v, voice.filter((_, i) => i !== lieIndex)).score;
-    before += far(voice[lieIndex]);
-    after += far(simulateRetake({ sim, recorder, plan: PLAN, relief: { voice: 0.15 } }));
-  }
-  assert.ok(after < before * 0.7, `${before} -> ${after}`);
+  assert.equal(lieNotes(only, lieIndex).tells[0].key, 'voicePitch');
 });
 
 test('a round with no signal at all does not crash and uses no features', () => {

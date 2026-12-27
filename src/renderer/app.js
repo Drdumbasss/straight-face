@@ -1,7 +1,7 @@
 // src/renderer/app.js — the game flow and everything drawn on screen.
 // Signals come from ONE interface (see src/signals/emitter.js). This file does not know or
 // care whether the source is the live Presage SDK or the demo simulator, except to label it.
-import { PLAN, Recorder, analyzeRound, coachLie, coachRetake, signalCoverage } from '../core/round.js';
+import { PLAN, Recorder, analyzeRound, lieNotes, signalCoverage } from '../core/round.js';
 import { PRINCIPLES, NOT_MEASURED } from '../core/tells.js';
 import { MIN_VOICED_SEC, voicedSeconds, trimToVoiced, normalizePeak, voiceFeatures, cleanTranscript } from '../core/voice.js';
 import * as Voice from './voice.js';
@@ -17,19 +17,15 @@ const DEMO_LINES = ['I once swam with a whale shark', 'My first job was in a bak
 const STARTERS = ['I once …', 'My first job was …', 'I have never …', 'Last summer I …'];
 const BLANK_LINES = ['', '', '', ''];
 const GROUP_LABEL = { breath: 'Breathing', pulse: 'Pulse', eyes: 'Eyes', delivery: 'Delivery', voice: 'Voice', head: 'Head', face: 'Face' };
-// which simulated habit each measured tell belongs to (demo mode only: lets a coached retake improve)
-const SIM_TELL = { holdSec: 'hold', breathDepth: 'hold', afterSigh: 'sigh', pulse: 'pulse', blinkRate: 'blink', blinkAfter: 'blink', stareSec: 'blink',
-  startDelay: 'slowStart', talkTime: 'short', pauseSec: 'pause', headMove: 'freeze', browMove: 'freeze', lipHeight: 'lips', smileDrop: 'smile',
-  voicePitch: 'voice', voicePitchVar: 'voice', voiceLoud: 'voice' };
 
 const S = {
   cfg: { hasKey: false, autoplay: false, speed: 1, shots: false, voice: false, modelReady: false },
   mode: 'none', pending: 'demo', source: null, recorder: new Recorder(), token: 0,
-  lines: [...DEMO_LINES], demoLie: 0, lie: null, analysis: null, coach: null, attempt: 0, relief: {},
+  lines: [...DEMO_LINES], demoLie: 0, lie: null, analysis: null,
   // voice: is the microphone open this session; round: goes up with every round, so a late transcript never lands in the next one
   voiceLoaded: false, voice: false, round: 0, heard: [], heardState: [],
-  // how each line sounded (pitch, pitch movement, loudness), the pending measurements, and the same for the retake
-  voiceFeat: [], voiceReady: [], retakeVoice: null, soundTicks: 0,
+  // how each line sounded (pitch, pitch movement, loudness), and the pending measurements
+  voiceFeat: [], voiceReady: [], soundTicks: 0,
   lag: {}, pulseDelay: 0, deviceId: null, camHeight: 480, lastStatus: null, startedAt: 0,
   // what the house can see: framing warnings from the SDK, and how bright the camera picture is (see "sight" below)
   sight: null, warm: false, breathAt: 0, hintTimer: 0,
@@ -110,7 +106,7 @@ async function startSource(mode) {
     const apiKey = await window.stage.key();
     src = new SmartSpectraSource({ apiKey, deviceId: S.deviceId, telemetry: false, height: S.camHeight });
   } else {
-    // the demo performer is an easy read on purpose, so the demo always has something to coach
+    // the demo performer is an easy read on purpose, so the demo always has something to show
     src = new SimulatedSource({ plan: PLAN, speed: S.cfg.speed, skill: 'obvious' });
   }
   src.on('event', onEvent);
@@ -144,8 +140,8 @@ async function stopSource() {
 /** Erase every reading and transcript held in memory. */
 function forget() {
   S.round++; S.heard = []; S.heardState = []; S.lines = [...BLANK_LINES];
-  S.voiceFeat = []; S.voiceReady = []; S.retakeVoice = null; S.readBad = [];
-  S.recorder = new Recorder(); S.analysis = null; S.coach = null; S.lie = null; S.attempt = 0; S.relief = {};
+  S.voiceFeat = []; S.voiceReady = []; S.readBad = [];
+  S.recorder = new Recorder(); S.analysis = null; S.lie = null;
 }
 
 // ------------------------------------------------------------------ sight: what the house can see of the player
@@ -193,7 +189,7 @@ function onStatus(st) {
   else { V.okSince = 0; if (!V.badSince) V.badSince = now; V.issue = st.issue || 'other'; }
 }
 /**
- * The framing problem to coach on right now, '' when there is none. A warning must last 0.8 s before it counts,
+ * The framing problem to point out right now, '' when there is none. A warning must last 0.8 s before it counts,
  * it stays until the SDK has been content for 2.5 s, and one warning is shown for at least 1.5 s before another
  * replaces it. So the screen never flickers between "good" and "fix this", or between two things to fix.
  */
@@ -400,7 +396,7 @@ function lamps() {
  * The warm-up card, live mode: the one thing to do next, from what the house can actually see.
  * W.clock is 'wait' (no breathing seen yet, the 20 s have not started), 'run' or 'pulse'.
  */
-function coach(W) {
+function warmCard(W) {
   const V = S.sight, seen = S.live.seen, is = issue(), waited = performance.now() - W.t0;
   let no = 'Warm-up · 20 seconds', phase = 'Warming up', key = '', text, note;
   if (W.clock === 'wait') {
@@ -449,7 +445,7 @@ async function warmup(token) {
       if (S.sight.dark && !document.body.dataset.fill && (W.clock === 'wait' || performance.now() - W.ranAt < 5000)) {
         document.body.dataset.fill = 'on'; window.stage.log('footlights up: the face area of the camera picture is dark');
       }
-      coach(W);
+      warmCard(W);
     } catch (e) { // the guidance on screen must never be able to stop a round
       if (!failed) { failed = true; console.error(e); window.stage.log(`warm-up guidance error: ${e?.message || e}`); }
     }
@@ -521,61 +517,48 @@ function paintLabel(i) {
   card.dataset.heard = String(!!S.lines[i]);
 }
 
-async function take(i, token, opts = {}) {
+async function take(i, token) {
   let clip = null;
-  if (opts.retake) S.retakeVoice = null;
-  // one recording per take; a retake is only measured, not written down
+  // one recording per take
   if (S.voice && spokenRound()) {
     try { clip = Voice.startClip(); } catch (e) {
       window.stage.log(`microphone stopped: ${e?.name}`); Voice.close(); S.voice = false; setMode(S.mode);
-      toast(opts.retake ? 'The microphone stopped. This retake is read without your voice.'
-        : 'The microphone stopped. The rest of your cards will show line numbers instead of your words.', 9000);
+      toast('The microphone stopped. The rest of your cards will show line numbers instead of your words.', 9000);
     }
   }
   try {
-    await playTake(i, token, clip, opts);
-    if (clip) {
-      const done = clip; clip = null;
-      if (!opts.retake) processLine(i, done);
-      else {
-        const read = await within4s(readClip(done, 'retake'));
-        if (token !== S.token) throw CANCEL;
-        S.retakeVoice = read?.voice ?? null;
-      }
-    }
+    await playTake(i, token, clip);
+    if (clip) { const done = clip; clip = null; processLine(i, done); }
   } finally { clip?.discard(); } // cancelled mid-line: throw the sound away
 }
-async function playTake(i, token, clip, { retake = false } = {}) {
-  const no = retake ? `Retake ${S.attempt} · line ${i + 1}` : `Line ${i + 1} of ${S.lines.length}`;
+async function playTake(i, token, clip) {
+  const no = `Line ${i + 1} of ${S.lines.length}`;
   $('bar-mid').textContent = no;
-  if (!retake) lineMarks(i);
-  // A spoken line is never printed on the card: what the house heard can be wrong. A retake leads with the one fix.
+  lineMarks(i);
+  // A spoken line is never printed on the card: what the house heard can be wrong.
   const line = spokenRound() ? '' : S.lines[i];
-  const fix = retake ? (S.coach?.coach?.fix || 'Do it again, exactly like that.') : '';
-  const again = retake ? (line ? `The line: “${line}”` : `Say line ${i + 1} again, same words.`) : '';
-  setCard({ no, text: fix || line || 'Get your line ready.', phase: 'Get ready', note: again || 'Know your first three words.', phaseKey: 'ready' });
+  setCard({ no, text: line || 'Get your line ready.', phase: 'Get ready', note: 'Know your first three words.', phaseKey: 'ready' });
   await runPhase(PLAN.readyMs, token);
-  const isLie = retake ? true : i === S.demoLie;
   clip?.cue();
-  const simVoice = S.source.cue({ type: 'speak', isLie, first: !retake && i === 0, relief: retake ? S.relief : undefined });
-  if (simVoice) { if (retake) S.retakeVoice = simVoice; else S.voiceFeat[i] = simVoice; } // demo only: the performer has no microphone
-  if (retake) S.recorder.markRetake(S.source.now(), PLAN); else S.recorder.mark(i, S.source.now(), PLAN);
+  const simVoice = S.source.cue({ type: 'speak', isLie: i === S.demoLie, first: i === 0 });
+  if (simVoice) S.voiceFeat[i] = simVoice; // demo only: the performer has no microphone
+  S.recorder.mark(i, S.source.now(), PLAN);
   tallyStart();
-  setCard({ no, text: fix || line || 'Say it out loud.', phase: 'Speak', note: again || (clip ? 'Like telling a friend. The house writes down what it hears.' : 'Say it out loud, like telling a friend.'), phaseKey: 'speak' });
-  if (S.cfg.shots && (i === 1 || retake)) setTimeout(() => shot(retake ? '5b-retake' : '3-take'), 5000 / S.cfg.speed);
-  if (S.cfg.shots && i === 0 && !retake) console.log('[dev] signals seen so far:', [...S.live.seen].join(','));
+  setCard({ no, text: line || 'Say it out loud.', phase: 'Speak', note: clip ? 'Like telling a friend. The house writes down what it hears.' : 'Say it out loud, like telling a friend.', phaseKey: 'speak' });
+  if (S.cfg.shots && i === 1) setTimeout(() => shot('3-take'), 5000 / S.cfg.speed);
+  if (S.cfg.shots && i === 0) console.log('[dev] signals seen so far:', [...S.live.seen].join(','));
   await runPhase(PLAN.speakMs, token);
   clip?.stop(); // stop only: decoding and Whisper wait until the measured window is over
-  setCard({ no, text: fix || line || 'Hold it there.', phase: 'Hold the look', note: 'Stay in the scene. The moment after the line counts too.', phaseKey: 'after' });
+  setCard({ no, text: line || 'Hold it there.', phase: 'Hold the look', note: 'Stay in the scene. The moment after the line counts too.', phaseKey: 'after' });
   $('timer-fill').style.transform = 'scaleX(0)';
   await runPhase(PLAN.afterMs, token);
-  if (!retake) { S.readBad[i] = tallyShare(); if (S.readBad[i] > 0.05) window.stage.log(`line ${i + 1}: the camera could not read you well for ${Math.round(S.readBad[i] * 100)}% of the take`); }
+  S.readBad[i] = tallyShare(); if (S.readBad[i] > 0.05) window.stage.log(`line ${i + 1}: the camera could not read you well for ${Math.round(S.readBad[i] * 100)}% of the take`);
   await runPhase(600, token); // let the last samples arrive
 }
 
 async function playRound() {
   const token = ++S.token;
-  S.round++; S.heard = []; S.heardState = []; S.voiceFeat = []; S.voiceReady = []; S.retakeVoice = null; S.readBad = [];
+  S.round++; S.heard = []; S.heardState = []; S.voiceFeat = []; S.voiceReady = []; S.readBad = [];
   S.lines = spokenRound() ? [...BLANK_LINES] : [...DEMO_LINES];
   $('lineup').innerHTML = '';
   go('stage');
@@ -667,7 +650,7 @@ async function reveal(token) {
     $('reveal-eyebrow').textContent = caught ? 'Caught' : 'Fooled';
     $('reveal-head').textContent = caught ? 'Caught. That line gave you away.' : 'You fooled the house.';
     $('reveal-sub').innerHTML = caught
-      ? 'The notes show exactly what set it apart, and one thing to fix.'
+      ? 'The notes show exactly what set it apart.'
       : `It picked line ${a.guess + 1}, a truth. The notes show what your real lie still leaked, if anything.`;
     $('reveal-actions').innerHTML = '<button class="cta" id="r-notes">See the director\'s notes</button>';
     $('reveal-actions').hidden = false; $('r-notes').onclick = () => showNotes();
@@ -684,8 +667,8 @@ async function reveal(token) {
 }
 
 // ------------------------------------------------------------------ notes
-function strip({ refs, value, before = null, fmt, axis, unit = '' }) {
-  const all = [...refs, value, ...(before != null ? [before] : [])];
+function strip({ refs, value, fmt, axis, unit = '' }) {
+  const all = [...refs, value];
   let lo = Math.min(...all), hi = Math.max(...all);
   const pad = (hi - lo) * 0.18 || Math.abs(hi) * 0.2 || 1; lo -= pad; hi += pad;
   const x = (v) => 14 + ((v - lo) / (hi - lo)) * 232;
@@ -693,7 +676,6 @@ function strip({ refs, value, before = null, fmt, axis, unit = '' }) {
   return `<svg class="strip" viewBox="0 0 260 46" role="img" aria-label="${esc(axis)}">
     <line class="axis" x1="6" x2="254" y1="20" y2="20"/>
     ${refs.map((v) => `<circle class="truth" cx="${x(v).toFixed(1)}" cy="20" r="5"/>`).join('')}
-    ${before != null ? `<circle class="ghost-dot" cx="${x(before).toFixed(1)}" cy="20" r="7"/><line class="move" x1="${x(before).toFixed(1)}" x2="${x(value).toFixed(1)}" y1="20" y2="20"/>` : ''}
     <circle class="lie" cx="${x(value).toFixed(1)}" cy="20" r="7"/>
     <text x="${Math.min(236, Math.max(24, x(value))).toFixed(1)}" y="8" text-anchor="middle">${unit ? `${fmt(value)} ${esc(unit)}` : 'THIS LINE'}</text>
     <text x="${truthX.toFixed(1)}" y="42" text-anchor="middle">YOUR TRUTHS</text>
@@ -708,26 +690,13 @@ function verdictText(b) {
   return b >= 85 ? 'Blends in. On these signals the house could not tell this line from your truths.'
     : b >= 60 ? 'Close. A few things still set this line apart.' : 'This line stood out from your truths.';
 }
-function renderFix(c) {
-  if (c.coach) {
-    $('fix-text').textContent = c.coach.fix;
-    $('fix-why').textContent = `For: ${c.coach.tell.name.toLowerCase()}. One change at a time works better than five.`;
-  } else {
-    $('fix-text').textContent = 'Nothing to fix. Do it again exactly like that.';
-    $('fix-why').textContent = 'No reading on this take stood apart from your truths.';
-  }
-}
 function showNotes() {
-  S.attempt = 0; S.relief = {};
-  S.coach = coachLie(S.analysis.features, S.lie, 0);
-  const c = S.coach;
+  const c = lieNotes(S.analysis.features, S.lie);
   $('bar-mid').textContent = "Director's notes";
-  $('notes-eyebrow').textContent = "Director's notes";
   $('notes-title').textContent = `Line ${S.lie + 1}`;
   $('notes-heard').textContent = !S.lines[S.lie] ? '' : spokenRound() ? `The house heard: “${S.lines[S.lie]}”` : `“${S.lines[S.lie]}”`;
   $('notes-heard').hidden = !S.lines[S.lie];
   countUp($('score-num'), c.believability);
-  $('score-delta').textContent = ''; $('score-delta').dataset.dir = '';
   $('notes-verdict').textContent = verdictText(c.believability);
   $('tells').innerHTML = c.tells.length ? c.tells.map((t) => `
     <article class="tell" data-group="${t.group}">
@@ -737,51 +706,9 @@ function showNotes() {
       ${strip(t)}
       <p class="tell-why">${esc(t.why)}</p>
     </article>`).join('') : '<p class="empty">No tells. This line looked like your truths on everything the app can read.</p>';
-  renderFix(c);
   go('notes');
-  shot('5-notes').then(() => { if (S.cfg.autoplay) setTimeout(() => $('btn-retake').click(), 800); });
-}
-async function retake() {
-  if (!S.source) { toast('The session has ended. Start a new round.'); return; }
-  const token = ++S.token;
-  S.attempt++;
-  // demo performer "takes the note": the coached habit shrinks a lot, the rest a little
-  const coached = S.coach?.coach ? SIM_TELL[S.coach.coach.tell.key] : null;
-  for (const k of ['hold', 'sigh', 'pulse', 'blink', 'slowStart', 'short', 'pause', 'freeze', 'lips', 'smile', 'voice']) S.relief[k] = (S.relief[k] ?? 1) * (k === coached ? 0.15 : 0.6);
-  go('stage');
-  setMarks('');
-  try {
-    await take(S.lie, token, { retake: true });
-    const prev = S.coach;
-    const r = coachRetake(S.analysis.features, S.lie, { ...S.recorder.retakeFeatures(), ...S.retakeVoice }, prev, S.attempt);
-    S.coach = r;
-    $('bar-mid').textContent = `Retake ${S.attempt}`;
-    $('notes-eyebrow').textContent = `After retake ${S.attempt}`;
-    countUp($('score-num'), r.believability, prev.believability);
-    const d = r.delta;
-    $('score-delta').textContent = d === 0 ? 'no change' : `${d > 0 ? '▲ +' : '▼ '}${d} from the last take`;
-    $('score-delta').dataset.dir = d > 0 ? 'up' : d < 0 ? 'down' : '';
-    $('notes-verdict').textContent = verdictText(r.believability);
-    const label = { gone: 'Gone', smaller: 'Smaller', same: 'No change', bigger: 'Bigger', lost: 'No reading on this take' };
-    const changed = r.changes.map((ch) => `
-      <article class="tell" data-group="${prev.tells.find((t) => t.key === ch.key).group}">
-        <span class="tell-group">Last take's tell</span>
-        <h3 class="tell-name">${esc(ch.name)}</h3>
-        ${ch.after != null ? strip({ refs: ch.refs, value: ch.after, before: ch.before, fmt: ch.fmt, axis: ch.axis, unit: ch.unit }) : ''}
-        <p class="tell-verdict" data-v="${ch.verdict}">${label[ch.verdict]}${ch.after != null && ch.unit ? ` · ${ch.fmt(ch.before)} → ${ch.fmt(ch.after)} ${esc(ch.unit)}` : ''}</p>
-      </article>`);
-    const fresh = r.tells.filter((t) => !r.changes.some((ch) => ch.key === t.key)).slice(0, Math.max(0, 3 - changed.length)).map((t) => `
-      <article class="tell" data-group="${t.group}">
-        <span class="tell-group">New this take</span>
-        <h3 class="tell-name">${esc(t.name)}</h3>
-        <p class="tell-what">${esc(t.what)}</p><p class="tell-base">${esc(t.base)}</p>${strip(t)}
-      </article>`);
-    $('tells').innerHTML = [...changed, ...fresh].join('') || '<p class="empty">Clean take. Nothing stood apart from your truths.</p>';
-    renderFix(r);
-    go('notes');
-    await shot(`6-retake-result-${S.attempt}`);
-    if (S.cfg.autoplay) { if (S.attempt < 2) setTimeout(() => $('btn-retake').click(), 800); else setTimeout(async () => { if (S.cfg.preview) await previewLive(); window.stage.quit(); }, 800); }
-  } catch (e) { if (e !== CANCEL) { console.error(e); toast(`Something went wrong: ${e.message || e}`); } }
+  // developer self-run: the notes are the last screen of a round
+  shot('5-notes').then(() => { if (S.cfg.autoplay) setTimeout(async () => { if (S.cfg.preview) await previewLive(); window.stage.quit(); }, 800); });
 }
 
 // ------------------------------------------------------------------ navigation
@@ -812,7 +739,7 @@ function paintScript(mode) {
     : DEMO_LINES.map((t) => `<li>${esc(t)}</li>`).join('');
   say('run-1', live ? `Sit still for about ${warm} seconds. The house finds your breathing and pulse.` : `The demo performer sits still for about ${warm} seconds.`);
   say('run-2', live ? 'Say them one at a time, when the card says Speak.' : 'The performer says them one at a time. You only watch.');
-  say('run-3', live ? 'The house guesses. You click the real lie. Then one note, and a retake.' : 'The house guesses, the performer names the lie, then one note and a retake.');
+  say('run-3', live ? 'The house guesses. You click the real lie. Then the notes show what set it apart.' : 'The house guesses, the performer names the lie, then the notes show what set it apart.');
   say('beat-ready', `ready ${secs(PLAN.readyMs)}`); say('beat-speak', `speak ${secs(PLAN.speakMs)}`); say('beat-hold', `hold ${secs(PLAN.afterMs)}`);
   say('lines-note', !live ? 'Demo mode: no camera or microphone is used, and nothing here is a real reading.'
     : on ? 'Same seat, same light.'
@@ -837,13 +764,13 @@ async function previewLive() {
     if (S.sight.badSince) S.sight.badSince -= 5000; // old enough to count
     W.clock = clock; W.ranAt = performance.now();
     if (dark) document.body.dataset.fill = 'on'; else delete document.body.dataset.fill;
-    lamps(); coach(W); paintHint(); $('timer-fill').style.transform = `scaleX(${bar})`;
+    lamps(); warmCard(W); paintHint(); $('timer-fill').style.transform = `scaleX(${bar})`;
     await snap(name);
   };
   await pose('dev-live-warmup-dark', { state: 'running', ok: false, code: 7, issue: 'chest', hint: '' }, true, ['face'], 'wait', 0);
   await pose('dev-live-warmup-close', { state: 'running', ok: false, code: 13, issue: 'close', hint: '' }, false, ['face'], 'wait', 0);
   await pose('dev-live-warmup-good', { state: 'running', ok: true, code: 0, issue: '', hint: '' }, false, ['face', 'breath', 'pulseTrace'], 'run', 0.4);
-  // run every other state of the coach once, without a picture: a slip in a rarely seen state must show up here, not in front of a player
+  // run every other state of the warm-up card once, without a picture: a slip in a rarely seen state must show up here, not in front of a player
   const texts = new Set();
   for (const is of [...Object.keys(FRAMING), '']) for (const dark of [false, true]) for (const clock of ['wait', 'run', 'pulse']) for (const late of [false, true]) {
     resetSight(); S.sight.dark = dark; S.live.seen = new Set(late ? ['face', 'breath', 'pulseTrace', 'pulse', 'voice'] : []); S.breathAt = late ? performance.now() : 0;
@@ -851,11 +778,11 @@ async function previewLive() {
     if (S.sight.badSince) S.sight.badSince -= 5000;
     W.clock = clock; W.ranAt = performance.now(); W.t0 = performance.now() - (late ? 30000 : 0); W.gaveUp = late && clock !== 'wait' && !is;
     if (W.gaveUp) S.live.seen.delete('breath');
-    lamps(); coach(W); paintHint();
+    lamps(); warmCard(W); paintHint();
     texts.add(`${$('script-no').textContent} | ${$('script-text').textContent} | ${$('phase').textContent} | ${$('script-note').textContent} | ${$('hint').textContent}`);
   }
-  console.log(`[dev] coach: ${texts.size} different screens, no error`);
-  if (S.cfg.shots) console.log(`[dev] coach texts:\n${[...texts].join('\n')}`);
+  console.log(`[dev] warm-up card: ${texts.size} different screens, no error`);
+  if (S.cfg.shots) console.log(`[dev] warm-up card texts:\n${[...texts].join('\n')}`);
   // the light check on a made-up picture (a grey canvas played as the camera): a dark one must read dark, a bright one must not
   {
     const c = document.createElement('canvas'); c.width = 640; c.height = 480;
@@ -872,11 +799,11 @@ async function previewLive() {
   await pose('dev-live-warmup-dim', { state: 'running', ok: true, code: 0, issue: '', hint: '' }, true, ['face'], 'wait', 0);
   delete document.body.dataset.fill; resetSight(); onStatus({ state: 'running', ok: true, code: 0, issue: '', hint: '' }); S.live.seen = new Set(['face', 'breath', 'pulseTrace']);
   S.warm = false; guide('');
-  // a retake card: the fix leads, the spoken line is never printed
-  setCard({ no: 'Retake 1 · line 3', text: 'Let your shoulders drop before the first word.', phase: 'Speak', note: 'Say line 3 again, same words.', phaseKey: 'speak' });
-  $('timer-fill').style.transform = 'scaleX(.55)'; $('bar-mid').textContent = 'Retake 1 · line 3'; paintHint();
+  // a take card in a spoken round: the line itself is never printed
+  setCard({ no: 'Line 3 of 4', text: 'Say it out loud.', phase: 'Speak', note: 'Like telling a friend. The house writes down what it hears.', phaseKey: 'speak' });
+  $('timer-fill').style.transform = 'scaleX(.55)'; $('bar-mid').textContent = 'Line 3 of 4'; paintHint();
   document.body.dataset.fill = 'on'; // from here on with the footlights up, as in a dark room: they stay on for every screen until the camera goes off
-  await snap('dev-live-retake');
+  await snap('dev-live-take');
   // the reveal at the moment it asks, with the lines shown as what was heard
   const lineup = $('lineup');
   lineup.dataset.spoken = 'true'; lineup.dataset.stage = 'ask';
@@ -936,7 +863,6 @@ function wire() {
     }
     playRound();
   };
-  $('btn-retake').onclick = retake;
   $('btn-new').onclick = newRound;
   $('btn-forget').onclick = () => endSession(S.mode === 'live' ? `Round erased. ${devicesOff()}.` : 'Round erased.');
   $('btn-end').onclick = () => endSession(S.mode === 'live' ? `Session ended. ${devicesOff()}, readings erased.` : 'Session ended.');

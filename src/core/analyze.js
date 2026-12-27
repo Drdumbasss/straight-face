@@ -4,7 +4,7 @@
 // each statement we ask: "where does this one CLEARLY break from the player's other three, in either
 // direction?" Small wobbles count as nothing. The statement with the clearest breaks is the guess.
 // Nothing here knows what is true: it only finds the odd one out, which is why the app calls itself
-// a coach, not a lie detector.
+// a game, not a lie detector.
 
 import { stats } from './features.js';
 

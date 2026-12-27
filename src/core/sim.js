@@ -77,7 +77,7 @@ const DT = 1000 / HZ;
 
 /**
  * Stepper. Call cue() when the stage changes, advance(t) to get the events up to time t (ms).
- * cue types: 'idle' | 'speak' (with { isLie, first, relief }) — the after-window follows a speak cue automatically.
+ * cue types: 'idle' | 'speak' (with { isLie, first }) — the after-window follows a speak cue automatically.
  */
 export function createSim({ seed = 1, skill = 'normal', persona = null, plan } = {}) {
   const r = rng(seed);
@@ -107,7 +107,7 @@ export function createSim({ seed = 1, skill = 'normal', persona = null, plan } =
 
   function scriptTake(c) {
     const lie = !!c.isLie;
-    const k = (name) => (lie ? (p.tells[name] || 0) * (c.relief?.[name] ?? 1) : 0);
+    const k = (name) => (lie ? (p.tells[name] || 0) : 0);
     const tense = (c.first ? p.nerves : 0) * 0.5; // camera nerves on statement one
     const start = Math.max(0.25, r.normal(p.startDelay, 0.25) + k('slowStart') * r.range(0.8, 1.3) + tense * 0.2);
     let talk = Math.max(3.5, r.normal(p.talkSec, 1.1) * (1 - 0.3 * k('short')));
@@ -230,7 +230,7 @@ export function createSim({ seed = 1, skill = 'normal', persona = null, plan } =
       if (c.type === 'idle') take = null;
       if (c.type !== 'speak') return undefined;
       take = scriptTake(c);
-      return takeVoice(rv, voice, c.isLie ? c.relief?.voice ?? 1 : 0, !!c.first);
+      return takeVoice(rv, voice, c.isLie ? 1 : 0, !!c.first);
     },
     /** @returns {Array<object>} events generated since the last call */
     advance(toMs) {
@@ -261,14 +261,4 @@ export function simulateRound({ seed, skill = 'normal', plan, Recorder, lieIndex
     run(plan.speakMs + plan.afterMs + 500);
   }
   return { recorder: rec, lieIndex: lie, sim, voice };
-}
-
-/** Retake of the lie in a running sim. `relief` scales each tell (1 = unchanged, 0 = gone). Returns its voice features. */
-export function simulateRetake({ sim, recorder, plan, relief }) {
-  const run = (ms) => { for (const e of sim.advance(sim.now + ms)) recorder.add(e); };
-  run(plan.readyMs);
-  const voice = sim.cue({ type: 'speak', isLie: true, first: false, relief });
-  recorder.markRetake(sim.now, plan);
-  run(plan.speakMs + plan.afterMs + 500);
-  return voice;
 }

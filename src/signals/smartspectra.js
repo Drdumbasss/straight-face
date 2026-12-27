@@ -27,7 +27,7 @@ const HINTS = {
   [ValidationCode.kFaceTooLow]: 'Your face is too low in the frame.',
   [ValidationCode.kFaceNotForward]: 'Face the camera.',
 };
-/** A stable name for each framing code, so the page can coach on it without knowing the SDK's numbers. */
+/** A stable name for each framing code, so the page can give advice on it without knowing the SDK's numbers. */
 const ISSUES = {
   [ValidationCode.kNoFaceFound]: 'noFace', [ValidationCode.kMultipleFacesFound]: 'manyFaces', [ValidationCode.kFaceNotCentered]: 'offCentre',
   [ValidationCode.kFaceSizeOutOfRange]: 'distance', [ValidationCode.kTooDark]: 'dark', [ValidationCode.kTooBright]: 'bright',
